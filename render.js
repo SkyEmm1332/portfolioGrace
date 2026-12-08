@@ -468,10 +468,15 @@ window.Renderers = {
     if (!links) return;
     const c = d.contact;
     if (!c) return;
+    const icons = {
+      mail: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 2v.5l8 5 8-5V7H4zm16 10V9.9l-7.4 4.6a1 1 0 0 1-1.2 0L4 9.9V17h16z" fill="currentColor"/></svg>',
+      instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.4a4.6 4.6 0 1 0 0 9.2 4.6 4.6 0 0 0 0-9.2zm0 7.6a3 3 0 1 1 0-6 3 3 0 0 1 0 6z" fill="currentColor"/><circle cx="17.3" cy="6.7" r="1.1" fill="currentColor"/><path d="M16.5 3h-9A4.5 4.5 0 0 0 3 7.5v9A4.5 4.5 0 0 0 7.5 21h9a4.5 4.5 0 0 0 4.5-4.5v-9A4.5 4.5 0 0 0 16.5 3zm3 13.5a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3h9a3 3 0 0 1 3 3v9z" fill="currentColor"/></svg>',
+      tiktok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3c.3 2.1 1.7 3.6 3.5 4v2.5c-1.3 0-2.4-.4-3.4-1.1v6.1a5.5 5.5 0 1 1-5.5-5.5c.3 0 .6 0 .9.1v2.6a2.9 2.9 0 1 0 2 2.8V3h2.5z" fill="currentColor"/></svg>'
+    };
     links.innerHTML =
-      `<a href="mailto:${esc(c.email)}" class="contact__link">✉ ${esc(c.email)}</a>
-       <a href="${esc(c.instagram)}" target="_blank" rel="noopener" class="contact__link">📸 ${esc(c.instagramLabel)}</a>
-       <a href="${esc(c.tiktok)}" target="_blank" rel="noopener" class="contact__link">🎵 ${esc(c.tiktokLabel)}</a>`;
+      `<a href="mailto:${esc(c.email)}" class="contact__link">${icons.mail}<span>${esc(c.email)}</span></a>
+       <a href="${esc(c.instagram)}" target="_blank" rel="noopener" class="contact__link">${icons.instagram}<span>${esc(c.instagramLabel)}</span></a>
+       <a href="${esc(c.tiktok)}" target="_blank" rel="noopener" class="contact__link">${icons.tiktok}<span>${esc(c.tiktokLabel)}</span></a>`;
   },
 
   footer(d) {

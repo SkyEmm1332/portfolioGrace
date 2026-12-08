@@ -1517,10 +1517,21 @@ body.no-scroll { overflow: hidden; }
   gap: .75rem;
 }
 .contact__link {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
   font-size: .9rem;
   font-weight: 500;
   transition: color .2s;
 }
+.contact__link svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  color: var(--red);
+  transition: transform .2s;
+}
+.contact__link:hover svg { transform: scale(1.12); }
 .contact__link:hover { color: var(--red); }
 
 .contact__form {
