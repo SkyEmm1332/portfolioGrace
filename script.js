@@ -130,6 +130,7 @@ document.addEventListener('content-ready', function init() {
   const prevBtn = document.getElementById('prevBtn');
   const nextBtn = document.getElementById('nextBtn');
   const detailImg = document.getElementById('detailImg');
+  const detailVideo = document.getElementById('detailVideo');
   const detailCat = document.getElementById('detailCat');
   const detailTitle = document.getElementById('detailTitle');
   const detailDesc = document.getElementById('detailDesc');
@@ -181,24 +182,57 @@ document.addEventListener('content-ready', function init() {
     else overlay.onload = reveal;
   }
 
+  function hideDetailVideo() {
+    if (!detailVideo) return;
+    detailVideo.pause();
+    detailVideo.hidden = true;
+  }
+
+  function showDetailVideo(item) {
+    if (!detailVideo) return;
+    const src = item.dataset.video || '';
+    const poster = (item.querySelector('video') && item.querySelector('video').getAttribute('poster')) || '';
+    detailImg.hidden = true;
+    const fade = detailImg.parentElement.querySelector('.work-expanded__fade');
+    if (fade) fade.remove();
+    detailVideo.hidden = false;
+    if (detailVideo.getAttribute('src') !== src) {
+      detailVideo.src = src;
+    }
+    if (poster) detailVideo.setAttribute('poster', poster);
+    else detailVideo.removeAttribute('poster');
+    detailVideo.load();
+  }
+
   function updateDetail(index, animate) {
     const item = items[index];
-    const img = item.querySelector('img');
-    if (animate) {
-      crossfadeImage(img.src, img.alt);
+    const isVideo = item.classList.contains('work-item--video');
+
+    if (isVideo) {
+      showDetailVideo(item);
     } else {
-      detailImg.src = img.src;
-      detailImg.alt = img.alt;
+      hideDetailVideo();
+      detailImg.hidden = false;
+      const img = item.querySelector('img');
+      if (img) {
+        if (animate) {
+          crossfadeImage(img.src, img.alt);
+        } else {
+          detailImg.src = img.src;
+          detailImg.alt = img.alt;
+        }
+      }
     }
-    detailCat.textContent = item.dataset.cat;
-    detailTitle.textContent = item.dataset.title;
-    detailDesc.textContent = item.dataset.desc;
+
+    detailCat.textContent = item.dataset.cat || '';
+    detailTitle.textContent = item.dataset.title || '';
+    detailDesc.textContent = item.dataset.desc || '';
 
     detailTags.innerHTML = '';
-    item.dataset.tags.split(',').forEach(tag => {
+    (item.dataset.tags || '').split(',').map(t => t.trim()).filter(Boolean).forEach(tag => {
       const span = document.createElement('span');
       span.className = 'pill';
-      span.textContent = tag.trim();
+      span.textContent = tag;
       detailTags.appendChild(span);
     });
 
@@ -208,11 +242,20 @@ document.addEventListener('content-ready', function init() {
       if (i === index) return;
       const div = document.createElement('div');
       div.className = 'rem-item';
+      const elIsVideo = el.classList.contains('work-item--video');
+      let thumb;
+      if (elIsVideo) {
+        const poster = (el.querySelector('video') && el.querySelector('video').getAttribute('poster')) || '';
+        thumb = `<video src="${el.dataset.video}#t=0.1"${poster ? ` poster="${poster}"` : ''} muted playsinline preload="metadata"></video>`;
+      } else {
+        const img = el.querySelector('img');
+        thumb = `<img src="${img ? img.src : ''}" alt="${img ? img.alt : ''}" />`;
+      }
       div.innerHTML = `
-        <img src="${el.querySelector('img').src}" alt="${el.querySelector('img').alt}" />
+        ${thumb}
         <div class="rem-item__overlay">
-          <span class="rem-item__cat">${el.dataset.cat}</span>
-          <p class="rem-item__title">${el.dataset.title}</p>
+          <span class="rem-item__cat">${el.dataset.cat || ''}</span>
+          <p class="rem-item__title">${el.dataset.title || ''}</p>
         </div>`;
       div.addEventListener('click', () => openDetail(i));
       if (animate) {
@@ -243,6 +286,7 @@ document.addEventListener('content-ready', function init() {
   function collapseDetail() {
     if (isAnimating || currentIndex === -1) return;
     isAnimating = true;
+    hideDetailVideo();
     workExpanded.inert = true;
     workSection.classList.remove('is-expanded');
     setTimeout(() => {
@@ -253,6 +297,12 @@ document.addEventListener('content-ready', function init() {
 
   workItems.forEach((item, i) => {
     item.addEventListener('click', () => openDetail(i));
+    item.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openDetail(i);
+      }
+    });
   });
 
   prevBtn.addEventListener('click', () => {
