@@ -18,6 +18,21 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
+/* Barre de défilement aux couleurs du site */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--red) var(--light-gray);
+}
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: var(--light-gray); }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(var(--red), var(--red-dark));
+  border: 3px solid var(--light-gray);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--red-dark); }
+::-webkit-scrollbar-corner { background: var(--light-gray); }
+
 body {
   font-family: var(--font-body);
   background: #ffffff;
