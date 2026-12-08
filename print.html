@@ -30,6 +30,20 @@
     .pv-content .about__inner { grid-template-columns: 1fr 1.2fr; }
     .pv-content .about__img-label { position: static; max-width: none; margin-top: 1rem; }
     .pv-content .services__grid { grid-template-columns: repeat(3, 1fr); }
+    /* Services : version compacte pour tenir entièrement sur une diapositive.
+       Le nombre de cartes peut varier (6, 7, 9…) : on réduit les marges et la
+       typographie afin d'éviter que le titre et la dernière rangée soient coupés. */
+    .pv-content .services { padding-top: 18px; padding-bottom: 18px; }
+    .pv-content .services__header { margin-bottom: 16px; }
+    .pv-content .services__header .section__title {
+      font-size: clamp(1.9rem, 3.2vw, 2.6rem);
+      margin-bottom: .5rem;
+    }
+    .pv-content .services__header .divider { margin-bottom: 0; }
+    .pv-content .service-card { padding: 1.1rem 1.15rem; }
+    .pv-content .service-card__icon { font-size: .9rem; margin-bottom: .35rem; }
+    .pv-content .service-card h3 { font-size: 1.05rem; letter-spacing: .5px; margin-bottom: .35rem; }
+    .pv-content .service-card p { font-size: .72rem; line-height: 1.42; }
     .pv-content .experience__inner { grid-template-columns: 1fr 1fr; }
     .pv-content .experience__image { align-self: stretch; }
     .pv-content .experience__image img { height: 100%; aspect-ratio: auto; }
@@ -442,18 +456,35 @@
         </div>`).join('');
     }
 
-    document.addEventListener('content-ready', () => {
-      buildWorkSlides();
-      replaceStars();
-      applyVisibility();
-      hideEmptyJobs();
-    });
-    if (window.CONTENT) {
-      buildWorkSlides();
-      replaceStars();
-      applyVisibility();
-      hideEmptyJobs();
+    // Sécurité : si la liste des services dépasse la hauteur de la diapositive
+    // (nombre de cartes variable), on réduit légèrement l'ensemble pour que
+    // tout reste visible, titre compris.
+    function fitServicesSlide() {
+      const slide = document.querySelector('.pv-section[data-pv="services"]');
+      if (!slide) return;
+      const section = slide.querySelector('section');
+      if (!section) return;
+      section.style.transform = '';
+      const avail = slide.clientHeight;
+      const needed = section.getBoundingClientRect().height;
+      if (avail > 0 && needed > avail) {
+        const scale = Math.max(0.5, (avail - 4) / needed);
+        section.style.transformOrigin = 'center center';
+        section.style.transform = 'scale(' + scale.toFixed(4) + ')';
+      }
     }
+
+    function afterRender() {
+      buildWorkSlides();
+      replaceStars();
+      applyVisibility();
+      hideEmptyJobs();
+      requestAnimationFrame(fitServicesSlide);
+    }
+
+    document.addEventListener('content-ready', afterRender);
+    if (window.CONTENT) afterRender();
+    window.addEventListener('load', () => setTimeout(fitServicesSlide, 50));
   </script>
 </body>
 </html>
