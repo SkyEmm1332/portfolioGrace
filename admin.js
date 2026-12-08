@@ -372,6 +372,31 @@ function fillVideos() {
   });
 }
 
+function createWorkVideoItem(v) {
+  const data = v || {};
+  const item = document.createElement('div');
+  item.className = 'list-item';
+  item.innerHTML = `
+    <div class="list-item__head"><strong>Vidéo portfolio</strong><button type="button" class="list-item__remove">✕</button></div>
+    <div class="list-item__grid">
+      <div><label>Titre</label><input type="text" class="f-title" value="${esc(data.title || '')}" /></div>
+      <div><label>Catégorie</label><input type="text" class="f-cat" value="${esc(data.cat || '')}" placeholder="ex: UGC" /></div>
+      <div class="full"><label>Fichier vidéo</label><div class="media-picker-video-wrap"></div></div>
+      <div class="full"><label>Image de couverture (facultatif)</label><div class="media-picker-poster-wrap"></div></div>
+    </div>`;
+  item._pickerVideo = createMediaPicker(item.querySelector('.media-picker-video-wrap'), data.video || data.src || '', 'video/*');
+  item._pickerPoster = createMediaPicker(item.querySelector('.media-picker-poster-wrap'), data.poster || '', 'image/*');
+  item.querySelector('.list-item__remove').addEventListener('click', () => item.remove());
+  return item;
+}
+
+function fillWorkVideos() {
+  const list = $('workVideosList');
+  if (!list) return;
+  list.innerHTML = '';
+  (config.workVideos || []).forEach(v => list.appendChild(createWorkVideoItem(v)));
+}
+
 function fillStats() {
   const tl = $('statsTitleLines');
   tl.innerHTML = '';
@@ -602,6 +627,7 @@ function fillAll() {
   fillServices();
   fillExperience();
   fillWork();
+  fillWorkVideos();
   fillVideos();
   fillStats();
   fillTop();
@@ -688,6 +714,13 @@ function collectConfig() {
     tall: item.querySelector('.f-tall').checked,
     wide: item.querySelector('.f-wide').checked
   }));
+
+  c.workVideos = Array.from($('workVideosList').querySelectorAll('.list-item')).map(item => ({
+    title: item.querySelector('.f-title').value.trim(),
+    cat: item.querySelector('.f-cat').value.trim(),
+    video: item._pickerVideo.getValue(),
+    poster: item._pickerPoster.getValue()
+  })).filter(v => v.video);
 
   c.videos = Array.from($('videosList').querySelectorAll('.list-item')).map(item => ({
     title: item.querySelector('.f-title').value.trim(),
@@ -832,7 +865,7 @@ const FIELD_LABELS = {
   label: 'libellé', num: 'nombre', email: 'e-mail', instagram: 'Instagram',
   instagramLabel: 'libellé Instagram', tiktok: 'TikTok', tiktokLabel: 'libellé TikTok',
   aria: 'nom', url: 'URL', icon: 'icône', tall: 'grande carte', wide: 'carte large',
-  items: 'statistiques'
+  items: 'statistiques', poster: 'couverture'
 };
 
 function labelPath(path) {
@@ -1037,7 +1070,7 @@ function switchTab(name) {
   });
   const titles = {
     general: 'Général', hero: 'Hero', about: 'À propos', services: 'Services',
-    experience: 'Expérience', work: 'Travaux', videos: 'Vidéos', stats: 'Stats',
+  experience: 'Expérience', work: 'Travaux', workVideos: 'Vidéos portfolio', videos: 'Vidéos', stats: 'Stats',
     top: 'Top posts', packages: 'Forfaits', testimonials: 'Témoignages', files: 'Fichiers'
   };
   const kickers = {
@@ -1118,6 +1151,10 @@ function bindAddButtons() {
     item._picker = createMediaPicker(item.querySelector('.media-picker-wrap'));
     item.querySelector('.list-item__remove').addEventListener('click', () => item.remove());
     $('workList').appendChild(item);
+  });
+
+  $('addWorkVideo').addEventListener('click', () => {
+    $('workVideosList').appendChild(createWorkVideoItem({}));
   });
 
   $('addVideo').addEventListener('click', () => {

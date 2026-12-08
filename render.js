@@ -82,6 +82,7 @@ const DEFAULT_DATA = {
     { "title": "Narration de Marque", "cat": "VIDÉOGRAPHIE", "desc": "Court-métrage de narration de marque alliant images cinématographiques et voix off immersive. Création d'un univers visuel fort pour renforcer l'identité de la marque.", "tags": ["Vidéographie", "Narration", "Cinématographie"], "image": "images/work4.jpg", "alt": "Narration de marque", "tall": false, "wide": true },
     { "title": "Routine Matinale", "cat": "BIEN-ÊTRE", "desc": "Série de contenus lifestyle mettant en scène une routine matinale apaisante. Photos et vidéos en lumière naturelle pour inspirer calme et bien-être.", "tags": ["Photo", "Lifestyle", "Bien-être"], "image": "images/work5.jpg", "alt": "Routine matinale lifestyle", "tall": false }
   ],
+  "workVideos": [],
   "videos": [
     { "title": "Avis de Marque — Soin de la Peau", "thumb": "images/vid1.jpg", "video": "" },
     { "title": "Tutoriel — Look Naturel", "thumb": "images/vid2.jpg", "video": "" },
@@ -166,6 +167,44 @@ function externalLink(raw) {
   else if (/(^|\.)(facebook\.com|fb\.watch)$/.test(host)) label = 'Voir sur Facebook';
   else if (/(^|\.)(x\.com|twitter\.com)$/.test(host)) label = 'Voir sur X';
   return { url, label };
+}
+
+// Rassemble les vidéos du portfolio : d'abord celles ajoutées depuis
+// l'administration (workVideos), puis celles des réalisations (galeries
+// de chaque expérience). Les doublons sont ignorés.
+function collectWorkVideos(d) {
+  const out = [];
+  const seen = new Set();
+  const push = (src, title, cat, poster) => {
+    src = String(src == null ? '' : src).trim();
+    if (!src || !isVideoMedia(src) || seen.has(src)) return;
+    seen.add(src);
+    out.push({
+      src,
+      title: title || 'Réalisation vidéo',
+      cat: cat || 'VIDÉO',
+      poster: String(poster || '').trim()
+    });
+  };
+
+  (d.workVideos || []).forEach(v => {
+    if (!v) return;
+    const src = (typeof v === 'object') ? (v.video || v.src) : v;
+    if (typeof v === 'object' && v.video === undefined && v.poster && !v.src) return;
+    push(src, v.title, v.cat || 'VIDÉO', v.poster);
+  });
+
+  const jobs = (d.experience && d.experience.jobs) || [];
+  jobs.forEach(j => {
+    const label = j.role || j.company || 'Réalisation';
+    const cat = j.company || 'RÉALISATION';
+    (j.gallery || []).forEach(g => {
+      if (g && typeof g === 'object') push(g.src || g.video, g.title || label, g.cat || cat, g.poster);
+      else push(g, label, cat, '');
+    });
+  });
+
+  return out;
 }
 
 // ===========================
@@ -301,17 +340,72 @@ window.Renderers = {
 
   work(d) {
     const grid = document.getElementById('workGrid');
-    if (!grid) return;
-    grid.innerHTML = (d.work || []).map(w =>
-      `<div class="work-item${w.tall ? ' work-item--tall' : ''}${w.wide ? ' work-item--wide' : ''}"
-        data-title="${esc(w.title)}" data-cat="${esc(w.cat)}" data-desc="${esc(w.desc)}" data-tags="${esc((w.tags || []).join(','))}">
-        <img src="${esc(w.image)}" alt="${esc(w.alt || w.title)}" loading="lazy" />
+    if (grid) {
+      grid.innerHTML = (d.work || []).map(w =>
+        `<div class="work-item${w.tall ? ' work-item--tall' : ''}${w.wide ? ' work-item--wide' : ''}"
+          data-title="${esc(w.title)}" data-cat="${esc(w.cat)}" data-desc="${esc(w.desc)}" data-tags="${esc((w.tags || []).join(','))}">
+          <img src="${esc(w.image)}" alt="${esc(w.alt || w.title)}" loading="lazy" />
+          <div class="work-item__overlay">
+            <span class="work-item__cat">${esc(w.cat)}</span>
+            <p class="work-item__title">${esc(w.title)}</p>
+          </div>
+        </div>`
+      ).join('');
+    }
+    this.workVideos(d);
+  },
+
+  // Vidéos de la section Portfolio : réalisations (galeries d'expérience) +
+  // vidéos ajoutées à la main. Chaque bloc adopte le format réel de la vidéo
+  // (--ar) pour rester côte à côte sans recadrage excessif.
+  workVideos(d) {
+    const wrap = document.getElementById('workVideosSection');
+    const grid = document.getElementById('workVideosGrid');
+    if (!wrap || !grid) return;
+    const list = collectWorkVideos(d);
+    if (!list.length) {
+      wrap.style.display = 'none';
+      grid.innerHTML = '';
+      return;
+    }
+    wrap.style.display = '';
+    grid.innerHTML = list.map(v =>
+      `<button type="button" class="work-video" data-video="${esc(v.src)}" aria-label="Lire la vidéo : ${esc(v.title)}">
+        <video src="${esc(v.src)}#t=0.1"${v.poster ? ` poster="${esc(v.poster)}"` : ''} muted playsinline preload="metadata" aria-hidden="true"></video>
+        <span class="work-video__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
         <div class="work-item__overlay">
-          <span class="work-item__cat">${esc(w.cat)}</span>
-          <p class="work-item__title">${esc(w.title)}</p>
+          <span class="work-item__cat">${esc(v.cat)}</span>
+          <p class="work-item__title">${esc(v.title)}</p>
         </div>
-      </div>`
+      </button>`
     ).join('');
+    grid.querySelectorAll('.work-video').forEach(tile => {
+      const video = tile.querySelector('video');
+      if (!video) return;
+      const applyRatio = () => {
+        if (!video.videoWidth || !video.videoHeight) return;
+        let ratio = video.videoWidth / video.videoHeight;
+        ratio = Math.min(2.4, Math.max(0.5, ratio));
+        tile.style.setProperty('--ar', ratio);
+      };
+      if (video.readyState >= 1) applyRatio();
+      video.addEventListener('loadedmetadata', applyRatio, { once: true });
+    });
+    if (typeof IntersectionObserver === 'function') {
+      const obs = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+      grid.querySelectorAll('.work-video').forEach((tile, i) => {
+        tile.classList.add('reveal');
+        if (i % 4) tile.classList.add('reveal-delay-' + (i % 4));
+        obs.observe(tile);
+      });
+    }
   },
 
   videos(d) {
@@ -475,6 +569,12 @@ document.addEventListener('click', function (event) {
   if (media) {
     event.preventDefault();
     openJobLightbox(media.dataset.src, media.dataset.kind);
+    return;
+  }
+  const workVideo = event.target.closest('.work-video');
+  if (workVideo && workVideo.dataset.video) {
+    event.preventDefault();
+    openJobLightbox(workVideo.dataset.video, 'video');
   }
 });
 
