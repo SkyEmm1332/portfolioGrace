@@ -655,7 +655,9 @@ async function loadContent() {
   // 1. Supabase si configuré (édition en ligne)
   if (window.Supabase && window.Supabase.isConfigured()) {
     try {
-      const res = await window.Supabase.loadConfig();
+      // Délai court : si le réseau mobile est lent ou Supabase injoignable,
+      // on affiche vite data.json au lieu de laisser la page vide.
+      const res = await window.Supabase.loadConfig(3000);
       if (res && res.data) {
         window.CONTENT_VERSION = res.version || '';
         return res.data;
@@ -674,5 +676,10 @@ async function loadContent() {
 loadContent().then(data => {
   window.CONTENT = data;
   renderAll(data);
+  const loader = document.getElementById('siteLoader');
+  if (loader) {
+    loader.classList.add('is-hidden');
+    setTimeout(() => loader.remove(), 600);
+  }
   document.dispatchEvent(new CustomEvent('content-ready'));
 });

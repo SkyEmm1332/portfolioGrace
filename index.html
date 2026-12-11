@@ -8,9 +8,16 @@
   <link rel="stylesheet" href="style.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" /></noscript>
 </head>
 <body>
+
+  <!-- ÉCRAN DE CHARGEMENT (évite l'impression de page vide) -->
+  <div class="site-loader" id="siteLoader" aria-hidden="true">
+    <div class="site-loader__logo">GO<span>★</span></div>
+    <div class="site-loader__bar"><span></span></div>
+  </div>
 
   <!-- NAV -->
   <nav class="nav" id="nav">

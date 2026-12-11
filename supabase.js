@@ -20,7 +20,14 @@ window.Supabase = (() => {
   }
 
   function api(path, opts = {}) {
-    const options = { ...opts, cache: 'no-store' };
+    const { timeout, ...rest } = opts;
+    const options = { ...rest, cache: 'no-store' };
+    let timer = null;
+    if (timeout && typeof AbortController !== 'undefined') {
+      const controller = new AbortController();
+      options.signal = controller.signal;
+      timer = setTimeout(() => controller.abort(), timeout);
+    }
     return fetch(URL + path, options).then(async (r) => {
       if (!r.ok) {
         const t = await r.text().catch(() => '');
@@ -35,6 +42,8 @@ window.Supabase = (() => {
       } catch (e) {
         return null;
       }
+    }).finally(() => {
+      if (timer) clearTimeout(timer);
     });
   }
 
@@ -92,9 +101,10 @@ window.Supabase = (() => {
   }
 
   // ---------- DONNÉES (table content, ligne id='config') ----------
-  async function loadConfig() {
+  async function loadConfig(timeout) {
     const res = await api('/rest/v1/content?select=data,updated_at&id=eq.config&limit=1', {
-      headers: authHeaders()
+      headers: authHeaders(),
+      timeout
     });
     if (!res || !res.length) return null;
     return { data: res[0].data, version: res[0].updated_at || '' };
