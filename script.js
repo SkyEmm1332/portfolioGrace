@@ -1,6 +1,11 @@
 // ===========================
 // SCRIPT — interactions (lancé après le rendu du contenu)
 // ===========================
+// Révision du gabarit PDF : incrémenter à chaque modification de print.html
+// ou de la mise en page du PDF, pour invalider le cache CDN (immutable) de
+// /api/pdf même quand le contenu Supabase n'a pas changé.
+const PDF_REV = '2026-12-08';
+
 document.addEventListener('content-ready', function init() {
 
   // ===========================
@@ -383,7 +388,7 @@ document.addEventListener('content-ready', function init() {
       const label = link.textContent;
       link.textContent = 'Génération…';
       try {
-        const version = window.CONTENT_VERSION || '0';
+        const version = (window.CONTENT_VERSION || '0') + '-r' + PDF_REV;
         const r = await fetch('/api/pdf?v=' + encodeURIComponent(version));
         if (!r.ok) throw new Error('http ' + r.status);
         const blob = await r.blob();
